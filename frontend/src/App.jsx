@@ -1,50 +1,102 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PostProvider } from './context/PostContext';
-import Navbar from './components/common/Navbar';
-import Login from './components/auth/Login';
-import Register from './components/auth/Register';
-import PostList from './components/posts/PostList';
-import PostForm from './components/posts/PostForm';
+import { ThemeProvider } from './context/ThemeContext';
+import { SocketProvider } from './context/SocketContext';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import MainLayout from './components/layout/MainLayout';
+import AuthLayout from './components/layout/AuthLayout';
+
+// Pages
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import EmailVerificationPage from './pages/EmailVerificationPage';
+import DashboardPage from './pages/DashboardPage';
+import ProfilePage from './pages/ProfilePage';
+import PostsPage from './pages/PostsPage';
+import CreatePostPage from './pages/CreatePostPage';
+import EditPostPage from './pages/EditPostPage';
+import SettingsPage from './pages/SettingsPage';
+
+// Protected Route component
 import ProtectedRoute from './components/common/ProtectedRoute';
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <PostProvider>
-          <div className="min-h-screen bg-gray-100">
-            <Navbar />
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/" element={<PostList />} />
-              
-              {/* Protected Routes */}
-              <Route
-                path="/create-post"
-                element={
-                  <ProtectedRoute>
-                    <PostForm />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/edit-post/:id"
-                element={
-                  <ProtectedRoute>
-                    {({ params }) => <PostForm isEdit={true} post={null} />}
-                  </ProtectedRoute>
-                }
-              />
-              
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
-          </div>
-        </PostProvider>
-      </AuthProvider>
-    </Router>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <SocketProvider>
+            <PostProvider>
+              <Router>
+                <Routes>
+                  {/* Auth Routes */}
+                  <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+                    <Route path="/verify-email/:token" element={<EmailVerificationPage />} />
+                  </Route>
+
+                  {/* Main Routes */}
+                  <Route element={<MainLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/posts" element={<PostsPage />} />
+                    
+                    {/* Protected Routes */}
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <ProtectedRoute>
+                          <DashboardPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/profile"
+                      element={
+                        <ProtectedRoute>
+                          <ProfilePage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/create-post"
+                      element={
+                        <ProtectedRoute>
+                          <CreatePostPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/edit-post/:id"
+                      element={
+                        <ProtectedRoute>
+                          <EditPostPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/settings"
+                      element={
+                        <ProtectedRoute>
+                          <SettingsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                  </Route>
+                </Routes>
+              </Router>
+            </PostProvider>
+          </SocketProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

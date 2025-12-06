@@ -1,8 +1,8 @@
 import API from './api';
 
 export const postService = {
-  getPosts: async () => {
-    const response = await API.get('/posts');
+  getPosts: async (params = {}) => {
+    const response = await API.get('/posts', { params });
     return response.data;
   },
 
@@ -47,6 +47,13 @@ export const postService = {
 
   deletePost: async (id) => {
     const response = await API.delete(`/posts/${id}`);
+    return response.data;
+  },
+
+  searchPosts: async (query, params = {}) => {
+    const response = await API.get('/posts', {
+      params: { ...params, search: query }
+    });
     return response.data;
   }
 };

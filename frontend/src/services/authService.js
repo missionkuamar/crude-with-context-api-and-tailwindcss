@@ -29,10 +29,6 @@ export const authService = {
     }
   },
 
-  logout: () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-  },
 
   getCurrentUser: () => {
     const user = localStorage.getItem('user');
@@ -41,5 +37,44 @@ export const authService = {
 
   getToken: () => {
     return localStorage.getItem('token');
+  },
+
+   forgotPassword: async (email) => {
+    const response = await API.post('/email/forgot-password', { email });
+    return response.data;
+  },
+
+  verifyResetToken: async (token) => {
+    const response = await API.get(`/email/verify-reset-token/${token}`);
+    return response.data;
+  },
+
+  resetPassword: async (token, password) => {
+    const response = await API.post(`/email/reset-password/${token}`, { password });
+    return response.data;
+  },
+
+  verifyEmail: async (token) => {
+    const response = await API.post(`/email/verify/${token}`);
+    return response.data;
+  },
+  resendVerification: async () => {
+    const response = await API.post('/email/send-verification');
+    return response.data;
+  },
+
+  refreshToken: async () => {
+    const response = await API.post('/auth/refresh-token');
+    return response.data;
+  },
+
+  logout: async () => {
+    try {
+      await API.post('/auth/logout');
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    }
   }
+
 };

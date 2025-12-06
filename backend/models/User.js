@@ -7,6 +7,10 @@ const userSchema = new mongoose.Schema({
     required: [true, 'Please provide a name'],
     trim: true
   },
+   isVerified: {
+    type: Boolean,
+    default: false
+  },
   email: {
     type: String,
     required: [true, 'Please provide an email'],

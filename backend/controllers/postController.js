@@ -1,6 +1,8 @@
 const Post = require('../models/Post');
 const cloudinary = require('../config/cloudinary');
 const stream = require('stream');
+const Post = require('../models/Post');
+const APIFeatures = require('../utils/paginate');
 
 // Helper function to upload to Cloudinary
 const uploadToCloudinary = (buffer) => {
@@ -231,6 +233,40 @@ exports.deletePost = async (req, res) => {
     });
   } catch (error) {
     console.error('Delete post error:', error);
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
+    });
+  }
+};
+
+
+
+// @desc    Get all posts with pagination
+// @route   GET /api/posts
+// @access  Public
+exports.getPosts = async (req, res) => {
+  try {
+    const features = new APIFeatures(Post.find().populate('user', 'name email'), req.query)
+      .filter()
+      .search()
+      .sort()
+      .limitFields()
+      .paginate();
+
+    const posts = await features.query;
+    const total = await Post.countDocuments(features.query._conditions);
+
+    res.json({
+      success: true,
+      count: posts.length,
+      total,
+      totalPages: Math.ceil(total / (req.query.limit || 10)),
+      currentPage: parseInt(req.query.page) || 1,
+      data: posts
+    });
+  } catch (error) {
+    console.error('Get posts error:', error);
     res.status(500).json({ 
       success: false,
       message: error.message 

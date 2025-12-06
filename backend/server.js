@@ -3,6 +3,15 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 const connectDB = require('./config/database');
+const { 
+  generalLimiter, 
+  authLimiter, 
+  apiLimiter,
+  uploadLimiter,
+  oauthLimiter 
+} = require('./middleware/rateLimiter');
+const http = require('http');
+const SocketService = require('./services/socketService');
 
 // Load env vars
 dotenv.config();
@@ -11,6 +20,7 @@ dotenv.config();
 connectDB();
 
 const app = express();
+const server = http.createServer(app);
 
 // CORS configuration
 const corsOptions = {
@@ -24,15 +34,32 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+// Initialize Socket.io
+const socketService = new SocketService(server);
 
 // Test route
 app.get('/api/test', (req, res) => {
   res.json({ message: 'API is working!' });
 });
+// Make socketService available in app
+app.set('socketService', socketService);
 
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/posts', require('./routes/postRoutes'));
+// Add after other routes
+app.use('/api/search', require('./routes/searchRoutes'));
+
+// Apply general rate limiter to all routes
+app.use('/api', generalLimiter);
+
+// Apply specific rate limiters to routes
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/email/forgot-password', authLimiter);
+app.use('/api/posts', apiLimiter);
+app.use('/api/posts', uploadLimiter); // For file uploads
+app.use('/api/auth/social', oauthLimiter);
 
 // 404 handler - FIXED: Use proper path
 app.use((req, res, next) => {
@@ -70,7 +97,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`CORS enabled for: http://localhost:5173`);
 });
