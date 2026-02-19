@@ -1,10 +1,15 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { authService } from '../services/authService';
+import { createContext, useState, useContext, useEffect } from 'react';
+import authService from '../services/authService';
+import api from '../services/api';
 
 const AuthContext = createContext();
 
 export const useAuth = () => {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 };
 
 export const AuthProvider = ({ children }) => {
@@ -12,22 +17,35 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = authService.getCurrentUser();
-    if (storedUser) {
-      setUser(storedUser);
-    }
-    setLoading(false);
+    const initAuth = async () => {
+      const token = authService.getToken();
+      const storedUser = authService.getCurrentUser();
+      
+      if (token && storedUser) {
+        try {
+          // Verify token by fetching profile
+          const response = await api.get('/auth/profile');
+          setUser(response.data);
+        } catch (error) {
+          console.error('Token verification failed:', error);
+          authService.logout();
+        }
+      }
+      setLoading(false);
+    };
+
+    initAuth();
   }, []);
 
-  const login = async (credentials) => {
-    const data = await authService.login(credentials);
-    setUser(data.user);
+  const login = async (email, password) => {
+    const data = await authService.login(email, password);
+    setUser(data);
     return data;
   };
 
   const register = async (userData) => {
     const data = await authService.register(userData);
-    setUser(data.user);
+    setUser(data);
     return data;
   };
 
@@ -41,12 +59,12 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    loading
+    loading,
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };
