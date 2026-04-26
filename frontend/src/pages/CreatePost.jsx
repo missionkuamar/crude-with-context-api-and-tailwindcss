@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../services/api';
+import { usePosts } from '../contexts/PostContext';
 
 const CreatePost = () => {
   const [formData, setFormData] = useState({
@@ -8,8 +8,9 @@ const CreatePost = () => {
     content: '',
   });
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   
+  const { createPost } = usePosts();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -21,16 +22,22 @@ const CreatePost = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!formData.title.trim() || !formData.content.trim()) {
+      setError('Please fill in all fields');
+      return;
+    }
+    
     setError('');
-    setLoading(true);
+    setSubmitting(true);
 
     try {
-      await api.post('/posts', formData);
+      await createPost(formData);
       navigate('/posts');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create post');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -44,7 +51,7 @@ const CreatePost = () => {
         </div>
       )}
       
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-lg shadow">
         <div>
           <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
             Title
@@ -57,6 +64,7 @@ const CreatePost = () => {
             className="input-field"
             value={formData.title}
             onChange={handleChange}
+            placeholder="Enter post title"
           />
         </div>
         
@@ -72,16 +80,17 @@ const CreatePost = () => {
             className="input-field"
             value={formData.content}
             onChange={handleChange}
+            placeholder="Write your post content here..."
           />
         </div>
         
         <div className="flex space-x-4">
           <button
             type="submit"
-            disabled={loading}
+            disabled={submitting}
             className="btn-primary disabled:opacity-50"
           >
-            {loading ? 'Creating...' : 'Create Post'}
+            {submitting ? 'Creating...' : 'Create Post'}
           </button>
           <button
             type="button"

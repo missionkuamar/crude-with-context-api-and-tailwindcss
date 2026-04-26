@@ -1,36 +1,95 @@
-import api from './api';
+import api from "./api";
+
+const AUTH_URL = "/auth";
+
+// 🔹 Centralized error handler
+const handleError = (error) => {
+  return (
+    error?.response?.data || {
+      message: error.message || "Something went wrong",
+    }
+  );
+};
 
 const authService = {
   async register(userData) {
-    const response = await api.post('/auth/register', userData);
-    if (response.data.token) {
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data));
+    try {
+      const response = await api.post(`${AUTH_URL}/register`, userData);
+
+      if (response.data.token) {
+        this.setAuthData(response.data);
+      }
+
+      return response.data;
+
+    } catch (error) {
+      console.error("REGISTER ERROR:", error.response?.data || error.message);
+      throw handleError(error);
     }
-    return response.data;
   },
 
   async login(email, password) {
-    const response = await api.post('/auth/login', { email, password });
-    if (response.data.token) {
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data));
+    try {
+      const response = await api.post(`${AUTH_URL}/login`, { email, password });
+
+      if (response.data.token) {
+        this.setAuthData(response.data);
+      }
+
+      return response.data;
+
+    } catch (error) {
+      console.error("LOGIN ERROR:", error.response?.data || error.message);
+      throw handleError(error);
     }
-    return response.data;
   },
 
   logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    try {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    } catch (error) {
+      console.error("LOGOUT ERROR:", error.message);
+    }
+  },
+
+  setAuthData(userData) {
+    try {
+      localStorage.setItem("token", userData.token);
+      localStorage.setItem("user", JSON.stringify(userData));
+    } catch (error) {
+      console.error("SET AUTH DATA ERROR:", error.message);
+    }
   },
 
   getCurrentUser() {
-    const user = localStorage.getItem('user');
-    return user ? JSON.parse(user) : null;
+    try {
+      const user = localStorage.getItem("user");
+      return user ? JSON.parse(user) : null;
+    } catch (error) {
+      console.error("GET USER ERROR:", error.message);
+      return null;
+    }
   },
 
   getToken() {
-    return localStorage.getItem('token');
+    try {
+      return localStorage.getItem("token");
+    } catch (error) {
+      console.error("GET TOKEN ERROR:", error.message);
+      return null;
+    }
+  },
+
+  async getProfile() {
+    try {
+      const response = await api.get(`${AUTH_URL}/profile`);
+      return response.data;
+
+    } catch (error) {
+      console.error("GET PROFILE ERROR:", error.response?.data || error.message);
+      throw handleError(error);
+    }
   },
 };
 

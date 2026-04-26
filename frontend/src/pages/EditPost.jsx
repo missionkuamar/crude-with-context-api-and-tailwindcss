@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import api from '../services/api';
+import { usePosts } from '../contexts/PostContext';
 import Spinner from '../components/Spinner';
 
 const EditPost = () => {
@@ -12,22 +12,24 @@ const EditPost = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   
+  const { getPost, updatePost } = usePosts();
   const { id } = useParams();
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchPost();
+    loadPost();
   }, [id]);
 
-  const fetchPost = async () => {
+  const loadPost = async () => {
     try {
-      const response = await api.get(`/posts/${id}`);
+      const post = await getPost(id);
       setFormData({
-        title: response.data.title,
-        content: response.data.content,
+        title: post.title,
+        content: post.content,
       });
     } catch (err) {
-      setError('Failed to fetch post');
+      setError('Failed to load post');
+      setTimeout(() => navigate('/posts'), 2000);
     } finally {
       setLoading(false);
     }
@@ -42,11 +44,17 @@ const EditPost = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!formData.title.trim() || !formData.content.trim()) {
+      setError('Please fill in all fields');
+      return;
+    }
+    
     setError('');
     setSubmitting(true);
 
     try {
-      await api.put(`/posts/${id}`, formData);
+      await updatePost(id, formData);
       navigate('/posts');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update post');
@@ -67,7 +75,7 @@ const EditPost = () => {
         </div>
       )}
       
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-lg shadow">
         <div>
           <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
             Title

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -27,6 +27,10 @@ const Register = () => {
     
     if (formData.password !== formData.confirmPassword) {
       return setError('Passwords do not match');
+    }
+    
+    if (formData.password.length < 6) {
+      return setError('Password must be at least 6 characters');
     }
     
     setError('');
@@ -102,7 +106,6 @@ const Register = () => {
                 name="password"
                 type="password"
                 required
-                minLength="6"
                 className="input-field mt-1"
                 value={formData.password}
                 onChange={handleChange}
@@ -118,7 +121,6 @@ const Register = () => {
                 name="confirmPassword"
                 type="password"
                 required
-                minLength="6"
                 className="input-field mt-1"
                 value={formData.confirmPassword}
                 onChange={handleChange}
